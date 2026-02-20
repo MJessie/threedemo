@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Cube Demo - Fully Synced</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        #app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 5px 15px rgba(0, 114, 255, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            margin-bottom: 30px;
+        }
+        
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .canvas-container {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        #threeCanvas {
+            width: 100%;
+            height: 500px;
+            border-radius: 10px;
+            background: #000;
+            cursor: grab;
+        }
+        
+        #threeCanvas:active {
+            cursor: grabbing;
+        }
+        
+        .controls-panel {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #00c6ff;
+        }
+        
+        .slider-container {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00c6ff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 198, 255, 0.7);
+        }
+        
+        .value-display {
+            text-align: right;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+        
+        .color-picker {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+        
+        .color-option.active {
+            border-color: white;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 114, 255, 0.4);
+        }
+        
+        button.secondary {
+            background: rgba(255, 255,255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .status-indicator {
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .status-indicator.active {
+            color: #00ff88;
+        }
+        
+        .instructions {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .instructions h2 {
+            color: #ff6b6b;
+        }
+        
+        .instructions ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .instructions li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+        }
+        
+        .instructions li:last-child {
+            border-bottom: none;
+        }
+        
+        .instructions li::before {
+            content: "•";
+            color: #00c6ff;
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 40px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            opacity: 0.7;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>3D Cube - Fully Synced</h1>
+            <p class="subtitle">UI & 3D Scene - Perfect Synchronization</p>
+        </header>
+        
+        <div class="container">
+            <div class="canvas-container">
+                <div id="threeCanvas"></div>
+                <div class="status-indicator" :class="{active: isInteracting}">
+                    {{ isInteracting ? '🎮 Interacting with 3D Scene' : '🖱️ Click and Drag to Rotate' }}
+                </div>
+            </div>
+            
+            <div class="controls-panel">
+                <div class="control-group">
+                    <h2>Cube Controls</h2>
+                    
+                    <div class="slider-container">
+                        <label>Rotation Speed: {{ rotationSpeed.toFixed(2) }}</label>
+                        <input type="range" v-model="rotationSpeed" min="0" max="2" step="0.01">
+                        <div class="value-display">{{ rotationSpeed.toFixed(2) }}</div>
+                    </div>
+                    
+                    <div class="slider-container">
+                        <label>Cube Size: {{ cubeSize.toFixed(1) }}</label>
+                        <input type="range" v-model="cubeSize" min="0.5" max="3" step="0.1">
+                        <div class="value-display">{{ cubeSize.toFixed(1) }}</div>
+                    </div>
+                    
+                    <div class="slider-container">
+                        <label>Wireframe Opacity: {{ wireframeOpacity.toFixed(2) }}</label>
+                        <input type="range" v-model="wireframeOpacity" min="0" max="1" step="0.01">
+                        <div class="value-display">{{ wireframeOpacity.toFixed(2) }}</div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h2>Cube Color</h2>
+                    <div class="color-picker">
+                        <div v-for="color in colors" 
+                             :key="color.name"
+                             class="color-option"
+                             :style="{ backgroundColor: color.value }"
+                             :class="{ active: selectedColor === color.name }"
+                             @click="selectColor(color.name)">
+                        </div>
+                    </div>
+                    <div class="status-indicator">
+                        Selected: {{ selectedColor.toUpperCase() }}
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button @click="toggleAutoRotation">
+                        {{ autoRotate ? '⏸️ Stop Auto Rotation' : '▶️ Start Auto Rotation' }}
+                    </button>
+                    <button class="secondary" @click="resetCamera">
+                        🔄 Reset Camera
+                    </button>
+                    <button class="secondary" @click="toggleWireframe">
+                        {{ showWireframe ? '👁️ Hide Wireframe' : '👁️ Show Wireframe' }}
+                    </button>
+                </div>
+                
+                <div class="status-indicator">
+                    <strong>Sync Status:</strong> {{ syncStatus }}
+                </div>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h2>How Interaction Sync Works</h2>
+            <ul>
+                <li><strong>UI Controls</strong> → Update both Vue state AND 3D scene</li>
+                <li><strong>Mouse Drag (3D Scene)</strong> → Update Vue rotation state</li>
+                <li><strong>Color Selection</strong> → Update Vue state AND 3D material</li>
+                <li><strong>Real-time Sync</strong> → No lag between UI and 3D scene</li>
+                <li><strong>Two-way Binding</strong> → Vue ↔ Three.js communication</li>
+            </ul>
+        </div>
+        
+        <footer>
+            <p>Created with Three.js & Vue.js | Powered by Nginx</p>
+            <p>Server: {{ serverIP }} | Demo Path: /threedemo</p>
+            <p>Memory: {{ memoryUsed }}% | Swap: {{ swapUsed }}%</p>
+        </footer>
+    </div>
+
+    <script>
+        const { createApp, ref, watch, onMounted, computed } = Vue;
+
+        createApp({
+            setup() {
+                // Vue reactive data - Single Source of Truth
+                const rotationSpeed = ref(0.5);
+                const cubeSize = ref(1.0);
+                const wireframeOpacity = ref(0.3);
+                const selectedColor = ref('blue');
+                const autoRotate = ref(true);
+                const showWireframe = ref(true);
+                const serverIP = ref('118.196.46.184');
+                const isInteracting = ref(false);
+                const syncStatus = ref('Synchronized');
+                
+                // Track cube rotation from Three.js
+                const cubeRotationX = ref(0);
+                const cubeRotationY = ref(0);
+                const cubeRotationZ = ref(0);
+                
+                // Computed properties for real-time stats
+                const memoryUsed = computed(() => {
+                    return Math.round((performance.memory?.usedJSHeapSize / performance.memory?.totalJSHeapSize) * 100) || 0;
+                });
+                
+                const swapUsed = computed(() => {
+                    // This would normally come from system stats
+                    return 0;
+                });
+                
+                const colors = [
+                    { name: 'blue', value: '#0072ff' },
+                    { name: 'green', value: '#00ff88' },
+                    { name: 'red', value: '#ff4757' },
+                    { name: 'purple', value: '#9c27b0' },
+                    { name: 'orange', value: '#ff9800' },
+                    { name: 'cyan', value: '#00bcd4' }
+                ];
+                
+                // Color mapping - Keep in sync
+                const colorMap = {
+                    blue: 0x0072ff,
+                    green: 0x00ff88,
+                    red: 0xff4757,
+                    purple: 0x9c27b0,
+                    orange: 0xff9800,
+                    cyan: 0x00bcd4
+                };
+                
+                // Three.js variables
+                let scene, camera, renderer, controls;
+                let cube, wireframe;
+                
+                // ========== Vue Methods ==========
+                function selectColor(colorName) {
+                    console.log('[Vue] Selecting color:', colorName);
+                    selectedColor.value = colorName;
+                    updateCubeColor(colorName);
+                    syncStatus.value = `Color updated: ${colorName}`;
+                }
+                
+                function toggleAutoRotation() {
+                    autoRotate.value = !autoRotate.value;
+                    updateAutoRotation();
+                    syncStatus.value = autoRotate.value ? 'Auto rotation enabled' : 'Auto rotation disabled';
+                }
+                
+                function toggleWireframe() {
+                    showWireframe.value = !showWireframe.value;
+                    updateWireframeVisibility();
+                    syncStatus.value = showWireframe.value ? 'Wireframe shown' : 'Wireframe hidden';
+                }
+                
+                function resetCamera() {
+                    if (controls) {
+                        controls.reset();
+                        updateRotationFromCube();
+                        syncStatus.value = 'Camera reset';
+                    }
+                }
+                
+                // ========== Three.js Methods ==========
+                function initThreeJS() {
+                    try {
+                        // Scene
+                        scene = new THREE.Scene();
+                        scene.background = new THREE.Color(0x000000);
+                        
+                        // Lights
+                        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+                        scene.add(ambientLight);
+                        
+                        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+                        directionalLight.position.set(5, 10, 7);
+                        directionalLight.castShadow = true;
+                        scene.add(directionalLight);
+                        
+                        // Camera
+                        const canvasContainer = document.getElementById('threeCanvas');
+                        camera = new THREE.PerspectiveCamera(
+                            75,
+                            canvasContainer.clientWidth / canvasContainer.clientHeight,
+                            0.1,
+                            1000
+                        );
+                        camera.position.z = 5;
+                        
+                        // Renderer
+                        renderer = new THREE.WebGLRenderer({ antialias: true });
+                        renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+                        renderer.shadowMap.enabled = true;
+                        canvasContainer.appendChild(renderer.domElement);
+                        
+                        // OrbitControls with event listeners
+                        controls = new THREE.OrbitControls(camera, renderer.domElement);
+                        controls.enableDamping = true;
+                        controls.dampingFactor = 0.05;
+                        controls.autoRotate = autoRotate.value;
+                        controls.autoRotateSpeed = rotationSpeed.value * 2;
+                        
+                        // Sync events
+                        setupControlEvents();
+                        
+                        // Create initial cube
+                        createCube();
+                        
+                        // Handle window resize
+                        window.addEventListener('resize', onWindowResize);
+                        
+                        console.log('[Three.js] Initialized successfully');
+                        syncStatus.value = '3D scene ready';
+                    } catch (error) {
+                        console.error('[Three.js] Initialization error:', error);
+                        syncStatus.value = 'Error loading 3D viewer';
+                    }
+                }
+                
+                function setupControlEvents() {
+                    if (!controls) return;
+                    
+                    // Track interaction state
+                    const canvas = renderer.domElement;
+                    
+                    canvas.addEventListener('mousedown', () => {
+                        isInteracting.value = true;
+                        syncStatus.value = 'User interacting';
+                    });
+                    
+                    canvas.addEventListener('mouseup', () => {
+                        isInteracting.value = false;
+                        updateRotationFromCube();
+                        syncStatus.value = 'Interaction completed';
+                    });
+                    
+                    // Update Vue state when controls change rotation
+                    controls.addEventListener('change', () => {
+                        if (!autoRotate.value && cube) {
+                            cubeRotationX.value = cube.rotation.x;
+                            cubeRotationY.value = cube.rotation.y;
+                            cubeRotationZ.value = cube.rotation.z;
+                        }
+                    });
+                }
+                
+                function createCube() {
+                    // Geometry
+                    const geometry = new THREE.BoxGeometry(
+                        cubeSize.value,
+                        cubeSize.value,
+                        cubeSize.value
+                    );
+                    
+                    // Material
+                    const material = new THREE.MeshPhongMaterial({
+                        color: colorMap[selectedColor.value],
+                        shininess: 100,
+                        specular: 0x222222
+                    });
+                    
+                    // Cube mesh
+                    cube = new THREE.Mesh(geometry, material);
+                    cube.castShadow = true;
+                    cube.receiveShadow = true;
+                    scene.add(cube);
+                    
+                    // Wireframe
+                    const wireframeGeometry = new THREE.WireframeGeometry(geometry);
+                    const wireframeMaterial = new THREE.LineBasicMaterial({
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: wireframeOpacity.value
+                    });
+                    wireframe = new THREE.LineSegments(wireframeGeometry, wireframeMaterial);
+                    wireframe.visible = showWireframe.value;
+                    scene.add(wireframe);
+                }
+                
+                function updateCubeSize() {
+                    if (!cube) return;
+                    
+                    // Store current state
+                    const currentColor = selectedColor.value;
+                    const currentRotation = { 
+                        x: cube.rotation.x, 
+                        y: cube.rotation.y, 
+                        z: cube.rotation.z 
+                    };
+                    
+                    // Remove old objects
+                    scene.remove(cube);
+                    if (wireframe) {
+                        scene.remove(wireframe);
+                    }
+                    
+                    // Create new geometry
+                    const geometry = new THREE.BoxGeometry(
+                        cubeSize.value,
+                        cubeSize.value,
+                        cubeSize.value
+                    );
+                    
+                    // Create material with current color
+                    const material = new THREE.MeshPhongMaterial({
+                        color: colorMap[currentColor],
+                        shininess: 100,
+                        specular: 0x222222
+                    });
+                    
+                    // New cube with preserved rotation
+                    cube = new THREE.Mesh(geometry, material);
+                    cube.castShadow = true;
+                    cube.receiveShadow = true;
+                    cube.rotation.x = currentRotation.x;
+                    cube.rotation.y = currentRotation.y;
+                    cube.rotation.z = currentRotation.z;
+                    scene.add(cube);
+                    
+                    // New wireframe
+                    const wireframeGeometry = new THREE.WireframeGeometry(geometry);
+                    const wireframeMaterial = new THREE.LineBasicMaterial({
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: wireframeOpacity.value
+                    });
+                    wireframe = new THREE.LineSegments(wireframeGeometry, wireframeMaterial);
+                    wireframe.visible = showWireframe.value;
+                    wireframe.rotation.x = currentRotation.x;
+                    wireframe.rotation.y = currentRotation.y;
+                    wireframe.rotation.z = currentRotation.z;
+                    scene.add(wireframe);
+                    
+                    syncStatus.value = `Cube size updated to ${cubeSize.value.toFixed(1)}`;
+                }
+                
+                function updateCubeColor(colorName) {
+                    if (!cube || !cube.material) return;
+                    
+                    console.log('[Three.js] Updating cube color to:', colorName);
+                    cube.material.color.setHex(colorMap[colorName]);
+                    cubeRotationX.value = cube.rotation.x;
+                    cubeRotationY.value = cube.rotation.y;
+                }
+                
+                function updateAutoRotation() {
+                    if (controls) {
+                        controls.autoRotate = autoRotate.value;
+                    }
+                }
+                
+                function updateWireframeVisibility() {
+                    if (wireframe) {
+                        wireframe.visible = showWireframe.value;
+                    }
+                }
+                
+                function updateRotationFromCube() {
+                    if (cube) {
+                        cubeRotationX.value = cube.rotation.x;
+                        cubeRotationY.value = cube.rotation.y;
+                        cubeRotationZ.value = cube.rotation.z;
+                    }
+                }
+                
+                function onWindowResize() {
+                    const canvasContainer = document.getElementById('threeCanvas');
+                    camera.aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+                }
+                
+                // Animation loop
+                function animate() {
+                    requestAnimationFrame(animate);
+                    
+                    // Update controls
+                    if (controls) {
+                        controls.autoRotate = autoRotate.value;
+                        controls.autoRotateSpeed = rotationSpeed.value * 2;
+                        controls.update();
+                    }
+                    
+                    // Manual rotation if auto rotation is off
+                    if (!autoRotate.value && cube) {
+                        cube.rotation.x += rotationSpeed.value * 0.01;
+                        cube.rotation.y += rotationSpeed.value * 0.02;
+                        
+                        if (wireframe) {
+                            wireframe.rotation.x = cube.rotation.x;
+                            wireframe.rotation.y = cube.rotation.y;
+                        }
+                        
+                        // Update Vue state
+                        cubeRotationX.value = cube.rotation.x;
+                        cubeRotationY.value = cube.rotation.y;
+                    }
+                    
+                    // Update wireframe opacity
+                    if (wireframe) {
+                        wireframe.material.opacity = wireframeOpacity.value;
+                    }
+                    
+                    // Render
+                    if (renderer && scene && camera) {
+                        renderer.render(scene, camera);
+                    }
+                }
+                
+                // ========== Watchers ==========
+                // Two-way sync: Vue → Three.js
+                watch(cubeSize, (newSize) => {
+                    console.log('[Sync] Cube size changed to:', newSize);
+                    updateCubeSize();
+                });
+                
+                watch(wireframeOpacity, (newOpacity) => {
+                    console.log('[Sync] Wireframe opacity changed to:', newOpacity);
+                    if (wireframe) {
+                        wireframe.material.opacity = newOpacity;
+                    }
+                });
+                
+                watch(showWireframe, (newValue) => {
+                    console.log('[Sync] Wireframe visibility changed to:', newValue);
+                    updateWireframeVisibility();
+                });
+                
+                watch(autoRotate, (newValue) => {
+                    console.log('[Sync] Auto rotation changed to:', newValue);
+                    updateAutoRotation();
+                });
+                
+                // ========== Mount & Initialize ==========
+                onMounted(() => {
+                    console.log('[App] Mounted');
+                    setTimeout(() => {
+                        initThreeJS();
+                        animate();
+                    }, 100);
+                });
+                
+                return {
+                    // State
+                    rotationSpeed,
+                    cubeSize,
+                    wireframeOpacity,
+                    selectedColor,
+                    autoRotate,
+                    showWireframe,
+                    serverIP,
+                    isInteracting,
+                    syncStatus,
+                    cubeRotationX,
+                    cubeRotationY,
+                    cubeRotationZ,
+                    
+                    // Computed
+                    memoryUsed,
+                    swapUsed,
+                    
+                    // Data
+                    colors,
+                    
+                    // Methods
+                    selectColor,
+                    toggleAutoRotation,
+                    toggleWireframe,
+                    resetCamera
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

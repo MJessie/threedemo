@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Cube Demo - Three.js + Vue</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        #app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 5px 15px rgba(0, 114, 255, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            margin-bottom: 30px;
+        }
+        
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .canvas-container {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        #threeCanvas {
+            width: 100%;
+            height: 500px;
+            border-radius: 10px;
+            background: #000;
+        }
+        
+        .controls-panel {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #00c6ff;
+        }
+        
+        .slider-container {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            outline: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00c6ff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 198, 255, 0.7);
+        }
+        
+        .value-display {
+            text-align: right;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+        
+        .color-picker {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+        
+        .color-option.active {
+            border-color: white;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #00c6ff, #0072ff);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 114, 255, 0.4);
+        }
+        
+        button.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .instructions {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .instructions h2 {
+            color: #ff6b6b;
+        }
+        
+        .instructions ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .instructions li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+        }
+        
+        .instructions li:last-child {
+            border-bottom: none;
+        }
+        
+        .instructions li::before {
+            content: "•";
+            color: #00c6ff;
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 30px;
+            margin-top: 40px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            opacity: 0.7;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>3D Interactive Cube</h1>
+            <p class="subtitle">Three.js + Vue.js - Drag to rotate, scroll to zoom</p>
+        </header>
+        
+        <div class="container">
+            <div class="canvas-container">
+                <div id="threeCanvas"></div>
+            </div>
+            
+            <div class="controls-panel">
+                <div class="control-group">
+                    <h2>Cube Controls</h2>
+                    
+                    <div class="slider-container">
+                        <label>Rotation Speed: {{ rotationSpeed.toFixed(2) }}</label>
+                        <input type="range" v-model="rotationSpeed" min="0" max="2" step="0.01">
+                        <div class="value-display">{{ rotationSpeed.toFixed(2) }}</div>
+                    </div>
+                    
+                    <div class="slider-container">
+                        <label>Cube Size: {{ cubeSize.toFixed(1) }}</label>
+                        <input type="range" v-model="cubeSize" min="0.5" max="3" step="0.1">
+                        <div class="value-display">{{ cubeSize.toFixed(1) }}</div>
+                    </div>
+                    
+                    <div class="slider-container">
+                        <label>Wireframe Opacity: {{ wireframeOpacity.toFixed(2) }}</label>
+                        <input type="range" v-model="wireframeOpacity" min="0" max="1" step="0.01">
+                        <div class="value-display">{{ wireframeOpacity.toFixed(2) }}</div>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h2>Cube Color</h2>
+                    <div class="color-picker">
+                        <div v-for="color in colors" 
+                             :key="color.name"
+                             class="color-option"
+                             :style="{ backgroundColor: color.value }"
+                             :class="{ active: selectedColor === color.name }"
+                             @click="selectColor(color.name)">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button @click="toggleAutoRotation">
+                        {{ autoRotate ? 'Stop Auto Rotation' : 'Start Auto Rotation' }}
+                    </button>
+                    <button class="secondary" @click="resetCamera">
+                        Reset Camera
+                    </button>
+                    <button class="secondary" @click="toggleWireframe">
+                        {{ showWireframe ? 'Hide Wireframe' : 'Show Wireframe' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h2>How to Interact</h2>
+            <ul>
+                <li><strong>Mouse Drag:</strong> Rotate the cube in 3D space</li>
+                <li><strong>Mouse Wheel:</strong> Zoom in and out</li>
+                <li><strong>Right Click Drag:</strong> Pan the camera</li>
+                <li><strong>Controls Panel:</strong> Adjust rotation speed, size, color and more</li>
+                <li><strong>Auto Rotation:</strong> Toggle continuous rotation with the button</li>
+            </ul>
+        </div>
+        
+        <footer>
+            <p>Created with Three.js & Vue.js | Powered by Nginx</p>
+            <p>Server: {{ serverIP }} | Demo Path: /threedemo</p>
+        </footer>
+    </div>
+
+    <script>
+        const { createApp, ref, watch, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                // Vue reactive data
+                const rotationSpeed = ref(0.5);
+                const cubeSize = ref(1.0);
+                const wireframeOpacity = ref(0.3);
+                const selectedColor = ref('blue');
+                const autoRotate = ref(true);
+                const showWireframe = ref(true);
+                const serverIP = ref('118.196.46.184');
+                
+                const colors = [
+                    { name: 'blue', value: '#0072ff' },
+                    { name: 'green', value: '#00ff88' },
+                    { name: 'red', value: '#ff4757' },
+                    { name: 'purple', value: '#9c27b0' },
+                    { name: 'orange', value: '#ff9800' },
+                    { name: 'cyan', value: '#00bcd4' }
+                ];
+                
+                // Three.js variables
+                let scene, camera, renderer, controls;
+                let cube, wireframe;
+                
+                // Color mapping
+                const colorMap = {
+                    blue: 0x0072ff,
+                    green: 0x00ff88,
+                    red: 0xff4757,
+                    purple: 0x9c27b0,
+                    orange: 0xff9800,
+                    cyan: 0x00bcd4
+                };
+                
+                function selectColor(colorName) {
+                    selectedColor.value = colorName;
+                    if (cube) {
+                        cube.material.color.setHex(colorMap[colorName]);
+                    }
+                }
+                
+                function toggleAutoRotation() {
+                    autoRotate.value = !autoRotate.value;
+                }
+                
+                function toggleWireframe() {
+                    showWireframe.value = !showWireframe.value;
+                    if (wireframe) {
+                        wireframe.visible = showWireframe.value;
+                    }
+                }
+                
+                function resetCamera() {
+                    if (controls) {
+                        controls.reset();
+                    }
+                }
+                
+                // Initialize Three.js scene
+                function initThreeJS() {
+                    // Create scene
+                    scene = new THREE.Scene();
+                    scene.background = new THREE.Color(0x000000);
+                    
+                    // Add ambient light
+                    const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+                    scene.add(ambientLight);
+                    
+                    // Add directional light
+                    const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+                    directionalLight.position.set(5, 10, 7);
+                    scene.add(directionalLight);
+                    
+                    // Create camera
+                    const canvasContainer = document.getElementById('threeCanvas');
+                    camera = new THREE.PerspectiveCamera(
+                        75,
+                        canvasContainer.clientWidth / canvasContainer.clientHeight,
+                        0.1,
+                        1000
+                    );
+                    camera.position.z = 5;
+                    
+                    // Create renderer
+                    renderer = new THREE.WebGLRenderer({ antialias: true });
+                    renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+                    renderer.shadowMap.enabled = true;
+                    canvasContainer.appendChild(renderer.domElement);
+                    
+                    // Add OrbitControls
+                    controls = new THREE.OrbitControls(camera, renderer.domElement);
+                    controls.enableDamping = true;
+                    controls.dampingFactor = 0.05;
+                    controls.enableZoom = true;
+                    controls.autoRotate = autoRotate.value;
+                    controls.autoRotateSpeed = rotationSpeed.value * 2;
+                    
+                    // Create cube
+                    createCube();
+                    
+                    // Handle window resize
+                    window.addEventListener('resize', onWindowResize);
+                }
+                
+                function createCube() {
+                    // Remove existing cube if any
+                    if (cube) {
+                        scene.remove(cube);
+                        if (wireframe) {
+                            scene.remove(wireframe);
+                        }
+                    }
+                    
+                    // Create cube geometry with current size
+                    const geometry = new THREE.BoxGeometry(
+                        cubeSize.value,
+                        cubeSize.value,
+                        cubeSize.value
+                    );
+                    
+                    // Create cube material
+                    const material = new THREE.MeshPhongMaterial({
+                        color: colorMap[selectedColor.value],
+                        shininess: 100,
+                        specular: 0x222222
+                    });
+                    
+                    // Create cube mesh
+                    cube = new THREE.Mesh(geometry, material);
+                    cube.castShadow = true;
+                    cube.receiveShadow = true;
+                    scene.add(cube);
+                    
+                    // Create wireframe
+                    const wireframeGeometry = new THREE.WireframeGeometry(geometry);
+                    const wireframeMaterial = new THREE.LineBasicMaterial({
+                        color: 0xffffff,
+                        transparent: true,
+                        opacity: wireframeOpacity.value
+                    });
+                    wireframe = new THREE.LineSegments(wireframeGeometry, wireframeMaterial);
+                    wireframe.visible = showWireframe.value;
+                    scene.add(wireframe);
+                }
+                
+                function onWindowResize() {
+                    const canvasContainer = document.getElementById('threeCanvas');
+                    camera.aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+                }
+                
+                // Animation loop
+                function animate() {
+                    requestAnimationFrame(animate);
+                    
+                    // Update controls
+                    controls.autoRotate = autoRotate.value;
+                    controls.autoRotateSpeed = rotationSpeed.value * 2;
+                    controls.update();
+                    
+                    // Manual rotation if auto rotation is off
+                    if (!autoRotate.value && cube) {
+                        cube.rotation.x += rotationSpeed.value * 0.01;
+                        cube.rotation.y += rotationSpeed.value * 0.02;
+                        
+                        if (wireframe) {
+                            wireframe.rotation.x = cube.rotation.x;
+                            wireframe.rotation.y = cube.rotation.y;
+                        }
+                    }
+                    
+                    // Update wireframe opacity
+                    if (wireframe) {
+                        wireframe.material.opacity = wireframeOpacity.value;
+                    }
+                    
+                    renderer.render(scene, camera);
+                }
+                
+                // Watch for changes in reactive properties
+                watch(cubeSize, (newSize) => {
+                    createCube();
+                });
+                
+                watch(wireframeOpacity, (newOpacity) => {
+                    if (wireframe) {
+                        wireframe.material.opacity = newOpacity;
+                    }
+                });
+                
+                watch(showWireframe, (newValue) => {
+                    if (wireframe) {
+                        wireframe.visible = newValue;
+                    }
+                });
+                
+                // Initialize when component is mounted
+                onMounted(() => {
+                    setTimeout(() => {
+                        initThreeJS();
+                        animate();
+                    }, 100);
+                });
+                
+                return {
+                    rotationSpeed,
+                    cubeSize,
+                    wireframeOpacity,
+                    selectedColor,
+                    autoRotate,
+                    showWireframe,
+                    serverIP,
+                    colors,
+                    selectColor,
+                    toggleAutoRotation,
+                    toggleWireframe,
+                    resetCamera
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
